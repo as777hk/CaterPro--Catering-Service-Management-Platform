@@ -18,7 +18,12 @@ export function DashboardApp(){
  const pathname=usePathname(),router=useRouter();const {data:session,isPending}=authClient.useSession();
  const [me,setMe]=useState<Me|null>(null),[data,setData]=useState<any>(null),[busy,setBusy]=useState(true),[err,setErr]=useState(""),[notice,setNotice]=useState("");
  const [form,setForm]=useState<any>({name:"",description:"",categoryId:"",image:"",pricePerPerson:"",minGuests:"",menuItems:"",phone:"",address:"",eventDate:"",guestCount:"",location:"",eventType:"Wedding",specialInstructions:""});
- const [categories,setCategories]=useState<any[]>([]);\n const [adminSearch,setAdminSearch]=useState("");\n const [adminStatus,setAdminStatus]=useState("");\n const [adminPayment,setAdminPayment]=useState("");\n const [adminDate,setAdminDate]=useState("");\n const [adminManagerId,setAdminManagerId]=useState("");
+ const [categories,setCategories]=useState<any[]>([]);
+ const [adminSearch,setAdminSearch]=useState("");
+ const [adminStatus,setAdminStatus]=useState("");
+ const [adminPayment,setAdminPayment]=useState("");
+ const [adminDate,setAdminDate]=useState("");
+ const [adminManagerId,setAdminManagerId]=useState("");
  const parts=pathname.split("/").filter(Boolean);const routeRole=(parts[1]||"") as Role;const section=parts[2]||"";
  useEffect(()=>{if(isPending)return;if(!session?.user){router.replace("/login");return;}api<Me>("/me").then(u=>{setMe(u);if(routeRole!==u.role)router.replace(`/dashboard/${u.role}`);}).catch(e=>{setErr(e.message);}).finally(()=>setBusy(false));},[session,isPending,routeRole,router]);
  async function load(){if(!me)return;setBusy(true);setErr("");try{let path="/analytics/customer";if(me.role==="manager")path="/analytics/manager";if(me.role==="admin")path="/analytics/admin";
@@ -90,7 +95,8 @@ function AnalyticsPanels({role,data}:{role:Role;data:any}){
   {popular.length>0&&<div className="card p-5 lg:col-span-2"><p className="eyebrow">What customers choose</p><h3 className="font-semibold mt-1">Popular catering packages</h3><div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-3 mt-5">{popular.map((p,i)=><div className="rounded-xl bg-[#f5f6f1] p-4" key={p._id}><p className="text-[10px] muted">#{i+1} · {p.bookings} bookings</p><p className="font-semibold text-sm mt-2">{p.packageName||"Package"}</p></div>)}</div></div>}
  </div>;
 }
-\nfunction CustomerBookings({rows,payments,action}:{rows:any[];payments:any[];action:(path:string,method?:string,body?:any)=>Promise<void>}){
+
+function CustomerBookings({rows,payments,action}:{rows:any[];payments:any[];action:(path:string,method?:string,body?:any)=>Promise<void>}){
  return <div className="grid gap-7">
   {!rows?.length?<div className="card p-10 text-center"><p className="font-semibold">No bookings yet</p><p className="muted text-sm mt-2">Your event requests will appear here.</p><Link href="/packages" className="btn btn-primary mt-5">Explore packages</Link></div>:<div className="table-wrap"><table><thead><tr>{["Package","Event date","Guests","Total","Payment","Booking","Details"].map(x=><th key={x}>{x}</th>)}</tr></thead><tbody>{rows.map((x:any)=><tr key={x._id}><td>{x.packageName}</td><td>{new Date(x.eventDate).toLocaleDateString()}</td><td>{x.guestCount}</td><td>{money(x.totalAmount)}</td><td><span className="badge">{x.paymentStatus}</span></td><td><span className="badge">{x.bookingStatus}</span></td><td><Link className="text-[#1f5b43] font-bold text-xs" href={`/dashboard/customer/bookings/${x._id}`}>View details</Link>{x.bookingStatus==="pending"&&<button className="ml-3 text-red-600 text-xs font-bold" onClick={()=>{if(window.confirm("Cancel this pending booking request?"))action(`/bookings/${x._id}/cancel`,"PATCH");}}>Cancel</button>}{x.eventStatus==="completed"&&x.paymentStatus!=="paid"&&<button className="ml-3 text-[#1f5b43] text-xs font-bold" onClick={()=>action(`/payments/${x._id}/checkout`,"POST")}>Pay now</button>}</td></tr>)}</tbody></table></div>}
   <div><h3 className="font-semibold text-lg mb-3">Payment history</h3><DataTable rows={payments} columns={["transactionId","amount","method","status","createdAt"]}/></div>
