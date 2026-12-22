@@ -137,35 +137,45 @@ managerRouter.patch("/bookings/:id/decision", async (req, res) => {
 
 managerRouter.get("/events", async (req, res) => {
   const items = await appDb.collection("bookings").find({
-    managerId: req.user!.id, bookingStatus: "confirmed",
+    managerId: req.user!.id,
+    bookingStatus: { $in: ["confirmed", "preparation", "in_progress", "completed"] },
   }).sort({ eventDate: 1 }).toArray();
   res.json({ items });
 });
 
 managerRouter.patch("/events/:id/status", async (req, res) => {
   const booking = await appDb.collection("bookings").findOne({
-    _id: req.params.id, managerId: req.user!.id, bookingStatus: "confirmed",
+    _id: req.params.id,
+    managerId: req.user!.id,
+    bookingStatus: { $in: ["confirmed", "preparation", "in_progress"] },
   });
-  if (!booking) return res.status(404).json({ message: "Confirmed event not found." });
+  if (!booking) return res.status(404).json({ message: "Active event not found." });
   const flow = ["confirmed", "preparation", "in_progress", "completed"];
-  const current = booking.eventStatus || "confirmed";
+  const current = String(booking.bookingStatus);
   const next = String(req.body.status);
   if (flow.indexOf(next) !== flow.indexOf(current) + 1) {
     return res.status(409).json({ message: `Event progress must move from ${current} to the next stage.` });
   }
   await appDb.collection("bookings").updateOne(
-    { _id: booking._id, managerId: req.user!.id, bookingStatus: "confirmed" },
-    { $set: { eventStatus: next, updatedAt: new Date(), ...(next === "completed" ? { completedAt: new Date() } : {}) } },
+    { _id: booking._id, managerId: req.user!.id, bookingStatus: current },
+    {
+      $set: {
+        bookingStatus: next,
+        eventStatus: next,
+        updatedAt: new Date(),
+        ...(next === "completed" ? { completedAt: new Date() } : {}),
+      },
+      $push: { statusHistory: { status: next, changedBy: req.user!.id, changedAt: new Date() } },
+    },
   );
-  res.json({ success: true, eventStatus: next, paymentEnabled: next === "completed" });
+  res.json({ success: true, bookingStatus: next, eventStatus: next, paymentEnabled: next === "completed" });
 });
 
 managerRouter.get("/payments", async (req, res) => {
   const [items, awaitingPayment] = await Promise.all([
     appDb.collection("transactions").find({ managerId: req.user!.id }).sort({ createdAt: -1 }).toArray(),
     appDb.collection("bookings").find({
-      managerId: req.user!.id, bookingStatus: "confirmed",
-      eventStatus: "completed", paymentStatus: { $ne: "paid" },
+      managerId: req.user!.id, bookingStatus: "completed", paymentStatus: { $ne: "paid" },
     }).sort({ eventDate: -1 }).toArray(),
   ]);
   res.json({ items, awaitingPayment });
