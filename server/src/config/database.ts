@@ -1,10 +1,11 @@
 import { MongoClient } from "mongodb";
+import type { Db } from "mongodb";
 import { randomUUID } from "node:crypto";
 import { env } from "./env.js";
 
 export const mongoClient = new MongoClient(env.MONGODB_URI, { serverSelectionTimeoutMS: 10000 });
 await mongoClient.connect();
-export const db = mongoClient.db(env.MONGODB_DB);
+export const db = mongoClient.db(env.MONGODB_DB) as Db<any>;
 
 export async function ensureIndexes() {
   await Promise.all([
