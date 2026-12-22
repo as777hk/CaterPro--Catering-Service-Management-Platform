@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, CheckCircle2, ChefHat, ClipboardCheck, Clock3, ShieldCheck, Sparkles, Utensils } from "lucide-react";
+import { ArrowRight, CheckCircle2, ChefHat, ClipboardCheck, ShieldCheck, Sparkles, Utensils } from "lucide-react";
 import { PackageCard, type CateringPackage } from "@/components/package-card";
 type Category={_id:string;name:string;description?:string;image?:string};
 type Review={_id:string;customerName:string;customerImage?:string;eventType?:string;rating:number;comment:string;packageName?:string};
