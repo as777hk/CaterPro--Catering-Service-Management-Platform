@@ -130,7 +130,7 @@ managerRouter.patch("/bookings/:id/decision", async (req, res) => {
   const next = req.body.decision === "accepted" ? "confirmed" : "rejected";
   await appDb.collection("bookings").updateOne(
     { _id: booking._id, managerId: req.user!.id, bookingStatus: "pending" },
-    { $set: { bookingStatus: next, eventStatus: next === "confirmed" ? "confirmed" : null, updatedAt: new Date() } },
+    { $set: { bookingStatus: next, eventStatus: next === "confirmed" ? "confirmed" : null, updatedAt: new Date() }, $push: { statusHistory: { status: next, changedBy: req.user!.id, changedAt: new Date() } } },
   );
   res.json({ success: true, bookingStatus: next });
 });
