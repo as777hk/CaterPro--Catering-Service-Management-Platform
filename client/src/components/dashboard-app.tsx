@@ -18,7 +18,8 @@ export function DashboardApp(){
  const pathname=usePathname(),router=useRouter();const {data:session,isPending}=authClient.useSession();
  const [me,setMe]=useState<Me|null>(null),[data,setData]=useState<any>(null),[busy,setBusy]=useState(true),[err,setErr]=useState(""),[notice,setNotice]=useState("");
  const [form,setForm]=useState<any>({name:"",description:"",categoryId:"",image:"",pricePerPerson:"",minGuests:"",menuItems:"",phone:"",address:"",eventDate:"",guestCount:"",location:"",eventType:"Wedding",specialInstructions:""});
- const [categories,setCategories]=useState<any[]>([]);\n const [menuDraft,setMenuDraft]=useState<any[]>([{name:"",description:"",image:"",foodCategory:"Main Course"}]);
+ const [categories,setCategories]=useState<any[]>([]);
+ const [menuDraft,setMenuDraft]=useState<any[]>([{name:"",description:"",image:"",foodCategory:"Main Course"}]);
  const [adminSearch,setAdminSearch]=useState("");
  const [adminStatus,setAdminStatus]=useState("");
  const [adminPayment,setAdminPayment]=useState("");
