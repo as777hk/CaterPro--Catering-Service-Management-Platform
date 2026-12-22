@@ -19,6 +19,6 @@ export const auth=betterAuth({
   businessName:{type:"string",required:false,input:false}
  }},
  plugins:[jwt()],
- advanced:{database:{joins:true}},
+ advanced:{database:{joins:true},defaultCookieAttributes:{sameSite:env.NODE_ENV==="production"?"none":"lax",secure:env.NODE_ENV==="production"}},
  rateLimit:{enabled:true,window:60,max:100}
 });
