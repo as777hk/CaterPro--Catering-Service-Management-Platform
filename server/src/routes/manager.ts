@@ -58,7 +58,7 @@ managerRouter.post("/packages", async (req, res) => {
 });
 
 managerRouter.patch("/packages/:id", async (req, res) => {
-  const current = await appDb.collection("packages").findOne({ _id: req.params.id, managerId: req.user!.id });
+  const current = await appDb.collection("packages").findOne({ _id: req.params.id, managerId: req.user!.id, isDeleted: { $ne: true } });
   if (!current) return res.status(404).json({ message: "Package not found." });
 
   const update: any = { updatedAt: new Date() };
@@ -112,10 +112,11 @@ managerRouter.patch("/packages/:id", async (req, res) => {
 });
 
 managerRouter.delete("/packages/:id", async (req, res) => {
-  const used = await appDb.collection("bookings").countDocuments({ packageId: req.params.id });
-  if (used) return res.status(409).json({ message: "This package has historical bookings. Hide it instead of deleting it." });
-  const result = await appDb.collection("packages").deleteOne({ _id: req.params.id, managerId: req.user!.id });
-  if (!result.deletedCount) return res.status(404).json({ message: "Package not found." });
+  const result = await appDb.collection("packages").updateOne(
+    { _id: req.params.id, managerId: req.user!.id, isDeleted: { $ne: true } },
+    { $set: { isDeleted: true, isVisible: false, isAvailable: false, status: "hidden", updatedAt: new Date() } },
+  );
+  if (!result.matchedCount) return res.status(404).json({ message: "Package not found." });
   res.json({ success: true });
 });
 
