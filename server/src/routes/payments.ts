@@ -57,7 +57,22 @@ paymentsRouter.post("/:bookingId/checkout",authenticate,allowRoles("customer"),a
   res.status(502).json({message:error.message||"Payment gateway could not be reached."});
  }
 });
-paymentsRouter.post("/gateway/success",async(req,res)=>{try{await verifyAndFinalize(req.body);return returnToClient(res,"success");}catch(e){return returnToClient(res,"verification-failed");}});
+paymentsRouter.post("/gateway/success",async(req,res)=>{
+ const transactionId=String(req.body.tran_id||"");
+ try{
+  await verifyAndFinalize(req.body);
+  return returnToClient(res,"success");
+ }catch{
+  if(transactionId){
+   const tx=await appDb.collection("transactions").findOne({transactionId});
+   if(tx&&tx.status!=="paid"){
+    await appDb.collection("transactions").updateOne({transactionId,status:{$ne:"paid"}},{$set:{status:"failed",failureReason:"Gateway verification failed",updatedAt:new Date()}});
+    await appDb.collection("bookings").updateOne({_id:tx.bookingId,customerId:tx.customerId,paymentStatus:"pending"},{$set:{paymentStatus:"unpaid",updatedAt:new Date()}});
+   }
+  }
+  return returnToClient(res,"verification-failed");
+ }
+});
 paymentsRouter.post("/gateway/ipn",async(req,res)=>{try{await verifyAndFinalize(req.body);res.status(200).send("OK");}catch{res.status(400).send("INVALID");}});
 paymentsRouter.post("/gateway/fail",async(req,res)=>{const id=String(req.body.tran_id||"");if(id){const tx=await appDb.collection("transactions").findOne({transactionId:id});if(tx&&tx.status!=="paid"){await appDb.collection("transactions").updateOne({transactionId:id},{$set:{status:"failed",updatedAt:new Date()}});await appDb.collection("bookings").updateOne({_id:tx.bookingId,paymentStatus:"pending"},{$set:{paymentStatus:"unpaid",updatedAt:new Date()}});}}return returnToClient(res,"failed");});
 paymentsRouter.post("/gateway/cancel",async(req,res)=>{const id=String(req.body.tran_id||"");if(id){const tx=await appDb.collection("transactions").findOne({transactionId:id});if(tx&&tx.status!=="paid"){await appDb.collection("transactions").updateOne({transactionId:id},{$set:{status:"cancelled",updatedAt:new Date()}});await appDb.collection("bookings").updateOne({_id:tx.bookingId,paymentStatus:"pending"},{$set:{paymentStatus:"unpaid",updatedAt:new Date()}});}}return returnToClient(res,"cancelled");});
