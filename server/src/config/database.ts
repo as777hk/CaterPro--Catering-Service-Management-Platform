@@ -1,11 +1,15 @@
 import { MongoClient } from "mongodb";
-import type { Db } from "mongodb";
+import type { Collection, Db, Document } from "mongodb";
 import { randomUUID } from "node:crypto";
 import { env } from "./env.js";
 
 export const mongoClient = new MongoClient(env.MONGODB_URI, { serverSelectionTimeoutMS: 10000 });
 await mongoClient.connect();
-export const db = mongoClient.db(env.MONGODB_DB) as Db;
+export const db = mongoClient.db(env.MONGODB_DB);
+type AppDocument = Document & { _id: string };
+type ApplicationDatabase = Omit<Db, "collection"> & { collection(name: string): Collection<AppDocument> };
+// Application records use UUID string identifiers; Better Auth keeps the native Db handle above.
+export const appDb = db as unknown as ApplicationDatabase;
 
 export async function ensureIndexes() {
   await Promise.all([
