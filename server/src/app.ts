@@ -1,6 +1,5 @@
 import express from "express";
 import cors from "cors";
-import helmet from "helmet";
 import {toNodeHandler} from "better-auth/node";
 import {auth} from "./lib/auth.js";
 import {env} from "./config/env.js";
@@ -16,7 +15,14 @@ import {meRouter} from "./routes/me.js";
 import {errorHandler,notFound} from "./middleware/errors.js";
 export const app=express();
 app.disable("x-powered-by");
-app.use(helmet({crossOriginResourcePolicy:{policy:"cross-origin"}}));
+app.use((_req,res,next)=>{
+ res.setHeader("X-Content-Type-Options","nosniff");
+ res.setHeader("X-Frame-Options","DENY");
+ res.setHeader("Referrer-Policy","strict-origin-when-cross-origin");
+ res.setHeader("Cross-Origin-Resource-Policy","cross-origin");
+ res.setHeader("Permissions-Policy","camera=(), microphone=(), geolocation=()");
+ next();
+});
 app.use(cors({origin:env.CLIENT_URL,credentials:true,methods:["GET","POST","PATCH","DELETE","OPTIONS"],allowedHeaders:["Content-Type","Authorization"]}));
 app.all("/api/auth/*splat",toNodeHandler(auth));
 app.use(express.json({limit:"1mb"}));
