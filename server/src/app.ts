@@ -25,6 +25,8 @@ app.use((_req,res,next)=>{
 });
 app.use(cors({origin:env.CLIENT_URL,credentials:true,methods:["GET","POST","PATCH","DELETE","OPTIONS"],allowedHeaders:["Content-Type","Authorization"]}));
 app.all("/api/auth/*splat",toNodeHandler(auth));
+// Stripe requires the unparsed request bytes to verify webhook signatures.
+app.use("/api/payments/webhook", express.raw({ type: "application/json" }));
 app.use(express.json({limit:"1mb"}));
 app.use(express.urlencoded({extended:false,limit:"1mb"}));
 app.get("/health",(_req,res)=>res.json({status:"ok",service:"caterpro-api",time:new Date().toISOString()}));
