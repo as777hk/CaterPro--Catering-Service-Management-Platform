@@ -169,7 +169,6 @@ async function initiateCheckout(req: Request, res: Response) {
     const session = await stripeClient.checkout.sessions.create(
       {
         mode: "payment",
-        payment_method_types: ["card"],
         customer_email: booking.customerEmail,
         client_reference_id: bookingId,
         line_items: [{
