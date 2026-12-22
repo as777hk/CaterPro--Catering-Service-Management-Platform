@@ -14,7 +14,7 @@ async function reviews():Promise<Review[]>{
 }
 async function featured():Promise<CateringPackage[]>{
   const base=process.env.NEXT_PUBLIC_API_URL||"http://localhost:5000/api";
-  try{const r=await fetch(`${base}/packages?limit=3&sort=newest`,{cache:"no-store"});if(!r.ok)return[];const d=await r.json();return d.items||[];}catch{return[];}
+  try{const r=await fetch(`${base}/packages/featured`,{cache:"no-store"});if(!r.ok)return[];const d=await r.json();return d.items||[];}catch{return[];}
 }
 const benefits=[["Verified partners","Work with catering professionals reviewed by the CaterPro team.",ShieldCheck],["Clear per-person pricing","Know what your event costs before you request a booking.",CheckCircle2],["One simple booking space","Keep event details, updates and payment history together.",ClipboardCheck]];
 export default async function Home(){
