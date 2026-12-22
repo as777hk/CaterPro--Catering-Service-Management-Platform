@@ -1,11 +1,11 @@
 import {Router} from "express";
-import {db} from "../config/database.js";
+import {appDb} from "../config/database.js";
 import {env} from "../config/env.js";
 export const aiRouter=Router();
 aiRouter.post("/chat",async(req,res)=>{
  const message=String(req.body.message||"").trim();if(message.length<3||message.length>1500)return res.status(400).json({message:"Please enter an event description between 3 and 1,500 characters."});
- const packages=await db.collection("packages").find({status:"published",isAvailable:true}).sort({createdAt:-1}).limit(60).toArray();
- const managers=await db.collection("user").find({role:"manager",isActive:{$ne:false}}).toArray();const ids=new Set(managers.map(u=>String(u.id||u._id)));
+ const packages=await appDb.collection("packages").find({status:"published",isAvailable:true}).sort({createdAt:-1}).limit(60).toArray();
+ const managers=await appDb.collection("user").find({role:"manager",isActive:{$ne:false}}).toArray();const ids=new Set(managers.map(u=>String(u.id||u._id)));
  const available=packages.filter(p=>ids.has(p.managerId));
  const knowledge=available.map(p=>({id:p._id,name:p.name,description:p.description,pricePerPerson:p.pricePerPerson,minGuests:p.minGuests,menuItems:(p.menuItems||[]).map((m:any)=>({name:m.name,category:m.foodCategory}))}));
  if(env.GEMINI_API_KEY){
