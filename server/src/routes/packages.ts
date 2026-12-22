@@ -24,7 +24,18 @@ packagesRouter.get("/",async(req,res)=>{
 });
 packagesRouter.get("/featured",async(_req,res)=>{
  const items=await appDb.collection("packages").find({status:"published",isAvailable:true,isDeleted:{$ne:true},isVisible:{$ne:false},isFeatured:true}).sort({createdAt:-1}).limit(6).toArray();
- res.json({items});
+ const categoryIds=[...new Set(items.map(x=>x.categoryId).filter(Boolean))],managerIds=[...new Set(items.map(x=>x.managerId).filter(Boolean))];
+ const [categories,managers]=await Promise.all([
+  appDb.collection("categories").find({_id:{$in:categoryIds}}).toArray(),
+  appDb.collection("user").find({$or:[{id:{$in:managerIds}},{_id:{$in:managerIds}}],role:"manager",isActive:{$ne:false}}).toArray()
+ ]);
+ const categoriesById=new Map(categories.map(x=>[x._id,x]));
+ const managersById=new Map(managers.map(x=>[String(x.id||x._id),x]));
+ const visible=items.filter(x=>managersById.has(String(x.managerId))).map(x=>{
+  const manager=managersById.get(String(x.managerId))!;
+  return {...x,categoryName:categoriesById.get(x.categoryId)?.name||x.categoryName||"Catering",managerName:manager.businessProfile?.businessName||manager.businessName||manager.name||"Catering partner",managerImage:manager.businessProfile?.businessImage||manager.image||""};
+ });
+ res.json({items:visible});
 });
 packagesRouter.get("/:id",async(req,res)=>{const item=await appDb.collection("packages").findOne({_id:req.params.id,status:"published",isAvailable:true,isDeleted:{$ne:true},isVisible:{$ne:false}});if(!item)return res.status(404).json({message:"Package not found or no longer available."});const [category,manager]=await Promise.all([appDb.collection("categories").findOne({_id:item.categoryId}),appDb.collection("user").findOne({$or:[{id:item.managerId},{_id:item.managerId}]})]);if(manager?.isActive===false)return res.status(404).json({message:"This catering partner is currently unavailable."});res.json({item:{...item,categoryName:category?.name||"Catering",managerName:manager?.businessProfile?.businessName||manager?.businessName||manager?.name||"Catering partner",managerImage:manager?.businessProfile?.businessImage||manager?.image||"",managerProfile:manager?.businessProfile||null}});});
 packagesRouter.get("/manager/mine",authenticate,allowRoles("manager"),async(req,res)=>{const items=await appDb.collection("packages").find({managerId:req.user!.id}).sort({createdAt:-1}).toArray();res.json({items});});
