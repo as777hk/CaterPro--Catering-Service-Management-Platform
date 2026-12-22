@@ -14,7 +14,7 @@ Customers browse active catering packages and submit event booking requests. Man
 2. Configure `server/.env` from `server/.env.example`.
 3. Configure `client/.env.local` from `client/.env.example`.
 4. In `server/`, run `npm install` and `npm run dev`.
-5. In `client/`, run `npm install` and `npm run dev`.
+5. In `server/`, run `npm run seed` once to create the default catering categories.\n6. In `client/`, run `npm install` and `npm run dev`.
 6. Sign up normally. Promote the first admin from the server using `INITIAL_ADMIN_EMAIL` and `npm run promote-admin`.
 
 ## Security rules
