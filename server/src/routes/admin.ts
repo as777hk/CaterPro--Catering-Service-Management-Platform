@@ -1,4 +1,5 @@
 import {Router} from "express";
+import {escapeRegex} from "../lib/ids.js";
 import {appDb} from "../config/database.js";
 import {authenticate,allowRoles} from "../middleware/authenticate.js";
 export const adminRouter=Router();
@@ -8,7 +9,7 @@ adminRouter.patch("/users/:id/role",async(req,res)=>{const role=String(req.body.
 adminRouter.patch("/users/:id/status",async(req,res)=>{if(req.params.id===req.user!.id)return res.status(409).json({message:"You cannot suspend your own account."});const isActive=Boolean(req.body.isActive);const r=await appDb.collection("user").updateOne({$or:[{id:req.params.id},{_id:req.params.id}]},{$set:{isActive,updatedAt:new Date()}});if(!r.matchedCount)return res.status(404).json({message:"User not found."});res.json({success:true,isActive});});
 adminRouter.get("/packages",async(req,res)=>{
  const filter:any={};
- if(req.query.search){const term=String(req.query.search).slice(0,80);filter.name={$regex:term.replace(/[.*+?^${}()|[\]\\]/g,"\\adminRouter.get("/packages",async(_req,res)=>{const items=await appDb.collection("packages").find({}).sort({createdAt:-1}).limit(300).toArray();res.json({items});});"),$options:"i"};}
+  if(req.query.search){const term=String(req.query.search).slice(0,80);filter.name={$regex:escapeRegex(term),$options:"i"};}
  if(req.query.categoryId)filter.categoryId=String(req.query.categoryId);
  if(["published","hidden"].includes(String(req.query.status)))filter.status=String(req.query.status);
  if(req.query.isAvailable==="true"||req.query.isAvailable==="false")filter.isAvailable=req.query.isAvailable==="true";
