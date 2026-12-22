@@ -22,6 +22,10 @@ analyticsRouter.get("/customer", allowRoles("customer"), async (req, res) => {
           { $group: { _id: { $dateToString: { format: "%Y-%m", date: "$createdAt" } }, bookings: { $sum: 1 } } },
           { $sort: { _id: 1 } },
         ],
+        bookingStatuses: [
+          { $group: { _id: "$bookingStatus", count: { $sum: 1 } } },
+          { $sort: { count: -1 } },
+        ],
         recentBookings: [
           { $sort: { createdAt: -1 } },
           { $limit: 6 },
@@ -39,6 +43,7 @@ analyticsRouter.get("/customer", allowRoles("customer"), async (req, res) => {
   res.json({
     stats: { ...(dashboard.kpis?.[0] || { totalBookings: 0, pendingRequests: 0, confirmedBookings: 0, completedEvents: 0 }), totalPaid: paidTotals[0]?.totalPaid || 0 },
     monthlyBookings: dashboard.monthlyBookings || [],
+    bookingStatuses: dashboard.bookingStatuses || [],
     recentBookings: dashboard.recentBookings || [],
   });
 });
@@ -102,6 +107,7 @@ analyticsRouter.get("/manager", allowRoles("manager"), async (req, res) => {
       { $sort: { _id: 1 } },
     ]).toArray(),
     monthlyEvents: dashboard.monthlyEvents || [],
+    monthlyBookings: (dashboard.monthlyEvents || []).map((event: any) => ({ _id: event._id, bookings: event.events })),
     popularPackages: dashboard.popularPackages || [],
     recentBookings: dashboard.recentBookings || [],
   });
