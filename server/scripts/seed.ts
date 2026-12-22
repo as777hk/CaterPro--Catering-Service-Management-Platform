@@ -5,7 +5,7 @@ import { appDb, db, ensureIndexes } from "../src/config/database.js";
 
 const image = (photoId: string, width: number) => `https://images.unsplash.com/${photoId}?w=${width}&q=80`;
 const demoEnabled = process.env.ENABLE_DEMO_SEED === "true" && process.env.NODE_ENV !== "production";
-const demoPassword = process.env.DEMO_SEED_PASSWORD || "";
+const demoPassword = process.env.DEMO_SEED_PASSWORD || (demoEnabled ? "Password@1234" : "");
 
 type CategorySeed = { name: string; slug: string; description: string; image: string };
 const categories: CategorySeed[] = [
