@@ -12,6 +12,7 @@ import {analyticsRouter} from "./routes/analytics.js";
 import {paymentsRouter} from "./routes/payments.js";
 import {aiRouter} from "./routes/ai.js";
 import {meRouter} from "./routes/me.js";
+import {reviewsRouter} from "./routes/reviews.js";
 import {errorHandler,notFound} from "./middleware/errors.js";
 export const app=express();
 app.disable("x-powered-by");
@@ -39,6 +40,7 @@ app.use("/api/analytics",analyticsRouter);
 app.use("/api/payments",paymentsRouter);
 app.use("/api/ai",aiRouter);
 app.use("/api/me",meRouter);
+app.use("/api/reviews",reviewsRouter);
 app.use(notFound);
 app.use(errorHandler);
 
