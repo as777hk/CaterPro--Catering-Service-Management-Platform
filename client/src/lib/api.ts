@@ -2,7 +2,7 @@ import { authClient } from "./auth-client";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
 
-export async function api<T = any>(path: string, init: RequestInit = {}): Promise<T> {
+export async function api<T = unknown>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers);
   if (init.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
   try {
