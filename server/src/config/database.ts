@@ -19,7 +19,16 @@ export async function ensureIndexes() {
     db.collection("bookings").createIndex({ managerId: 1, eventDate: 1 }),
     db.collection("bookings").createIndex({ bookingStatus: 1, paymentStatus: 1 }),
     db.collection("transactions").createIndex({ transactionId: 1 }, { unique: true }),
-    db.collection("transactions").createIndex({ bookingId: 1, status: 1 })
+    db.collection("transactions").createIndex({ bookingId: 1, status: 1 }),
+    db.collection("transactions").createIndex(
+      { bookingId: 1 },
+      { unique: true, partialFilterExpression: { status: "paid" }, name: "one_paid_transaction_per_booking" }
+    ),
+    db.collection("categories").createIndex({ name: 1 }, { unique: true }),
+    db.collection("categories").createIndex({ slug: 1 }, { unique: true }),
+    db.collection("packages").createIndex({ name: "text", description: "text" }, { name: "package_name_description_text" }),
+    db.collection("packages").createIndex({ categoryId: 1, pricePerPerson: 1 }),
+    db.collection("packages").createIndex({ managerId: 1, isDeleted: 1 })
   ]);
 }
 
