@@ -17,7 +17,7 @@ function normalizeMenuItems(items: any[]) {
 }
 
 managerRouter.get("/packages", async (req, res) => {
-  const items = await appDb.collection("packages").find({ managerId: req.user!.id }).sort({ createdAt: -1 }).toArray();
+  const items = await appDb.collection("packages").find({ managerId: req.user!.id, isDeleted: { $ne: true } }).sort({ createdAt: -1 }).toArray();
   res.json({ items });
 });
 
@@ -26,6 +26,8 @@ managerRouter.post("/packages", async (req, res) => {
   const description = String(req.body.description || "").trim();
   const categoryId = String(req.body.categoryId || "");
   const image = String(req.body.image || "").trim();
+  const images = Array.isArray(req.body.images) ? req.body.images.map((value: any) => String(value).trim()).filter(Boolean).slice(0, 8) : (image ? [image] : []);
+  const additionalInfo = req.body.additionalInfo && typeof req.body.additionalInfo === "object" ? req.body.additionalInfo : {};
   const pricePerPerson = Number(req.body.pricePerPerson);
   const minGuests = Number(req.body.minGuests);
 
@@ -46,9 +48,9 @@ managerRouter.post("/packages", async (req, res) => {
 
   const item = {
     _id: newId(), managerId: req.user!.id, managerName: req.user!.name,
-    name, description, categoryId, categoryName: category.name, image,
+    name, description, categoryId, categoryName: category.name, image, images, additionalInfo,
     pricePerPerson, minGuests, menuItems,
-    status: "published", isAvailable: true,
+    status: "published", isAvailable: true, isVisible: true, isFeatured: false, isDeleted: false,
     createdAt: new Date(), updatedAt: new Date(),
   };
   await appDb.collection("packages").insertOne(item);
@@ -71,6 +73,9 @@ managerRouter.patch("/packages/:id", async (req, res) => {
     update.description = value;
   }
   if (req.body.image !== undefined) update.image = String(req.body.image).trim().slice(0, 1000);
+  if (req.body.images !== undefined) { if (!Array.isArray(req.body.images)) return res.status(400).json({ message: "Package images must be an array." }); update.images = req.body.images.map((value: any) => String(value).trim()).filter(Boolean).slice(0, 8); }
+  if (req.body.additionalInfo !== undefined) { if (!req.body.additionalInfo || typeof req.body.additionalInfo !== "object" || Array.isArray(req.body.additionalInfo)) return res.status(400).json({ message: "Additional information must be an object." }); update.additionalInfo = req.body.additionalInfo; }
+  if (req.body.isVisible !== undefined) { if (typeof req.body.isVisible !== "boolean") return res.status(400).json({ message: "Visibility must be true or false." }); update.isVisible = req.body.isVisible; }
   if (req.body.status !== undefined) {
     if (!["published", "hidden"].includes(req.body.status)) return res.status(400).json({ message: "Package status must be published or hidden." });
     update.status = req.body.status;
