@@ -187,6 +187,8 @@ managerRouter.get("/payments", async (req, res) => {
 });
 
 managerRouter.patch("/profile", async (req, res) => {
+  const user = await appDb.collection("user").findOne({ $or: [{ id: req.user!.id }, { _id: req.user!.id }] });
+  if (!user) return res.status(404).json({ message: "Manager account not found." });
   const update: any = { updatedAt: new Date() };
   for (const key of ["name", "phone", "address", "image", "businessName"]) {
     if (req.body[key] !== undefined) update[key] = String(req.body[key]).trim().slice(0, 300);
@@ -194,9 +196,22 @@ managerRouter.patch("/profile", async (req, res) => {
   if (update.name !== undefined && update.name.length < 2) {
     return res.status(400).json({ message: "Name must contain at least 2 characters." });
   }
+  const currentProfile = user.businessProfile && typeof user.businessProfile === "object" ? user.businessProfile : {};
+  const profile = { ...currentProfile };
+  for (const key of ["businessName", "description", "contactNumber", "address", "businessImage"]) {
+    if (req.body.businessProfile?.[key] !== undefined) {
+      profile[key] = String(req.body.businessProfile[key]).trim().slice(0, 1000);
+    }
+  }
+  if (update.businessName !== undefined) profile.businessName = update.businessName;
+  if (update.address !== undefined) profile.address = update.address;
+  if (update.phone !== undefined) profile.contactNumber = update.phone;
+  if (req.body.businessProfile !== undefined || update.businessName !== undefined || update.address !== undefined || update.phone !== undefined) {
+    update.businessProfile = profile;
+  }
   await appDb.collection("user").updateOne(
     { $or: [{ id: req.user!.id }, { _id: req.user!.id }] },
     { $set: update },
   );
-  res.json({ success: true });
+  res.json({ success: true, businessProfile: update.businessProfile || user.businessProfile || null });
 });
