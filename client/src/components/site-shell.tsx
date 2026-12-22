@@ -4,6 +4,7 @@ import { useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { ArrowUpRight, Menu, X, LogOut, LayoutDashboard } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
+import { ChatAssistant } from "@/components/chat-assistant";
 
 function BrandMark({inverse=false}:{inverse?:boolean}) {
   return <span className={`brand-mark ${inverse?"brand-mark-inverse":""}`}>
@@ -73,6 +74,7 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
     </header>
 
     <main>{children}</main>
+    <ChatAssistant />
 
     <footer className="site-footer">
       <div className="container footer-grid">
