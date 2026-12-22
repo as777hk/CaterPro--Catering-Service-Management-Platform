@@ -61,3 +61,8 @@ paymentsRouter.post("/gateway/success",async(req,res)=>{try{await verifyAndFinal
 paymentsRouter.post("/gateway/ipn",async(req,res)=>{try{await verifyAndFinalize(req.body);res.status(200).send("OK");}catch{res.status(400).send("INVALID");}});
 paymentsRouter.post("/gateway/fail",async(req,res)=>{const id=String(req.body.tran_id||"");if(id){const tx=await db.collection("transactions").findOne({transactionId:id});if(tx&&tx.status!=="paid"){await db.collection("transactions").updateOne({transactionId:id},{$set:{status:"failed",updatedAt:new Date()}});await db.collection("bookings").updateOne({_id:tx.bookingId,paymentStatus:"pending"},{$set:{paymentStatus:"unpaid",updatedAt:new Date()}});}}return returnToClient(res,"failed");});
 paymentsRouter.post("/gateway/cancel",async(req,res)=>{const id=String(req.body.tran_id||"");if(id){const tx=await db.collection("transactions").findOne({transactionId:id});if(tx&&tx.status!=="paid"){await db.collection("transactions").updateOne({transactionId:id},{$set:{status:"cancelled",updatedAt:new Date()}});await db.collection("bookings").updateOne({_id:tx.bookingId,paymentStatus:"pending"},{$set:{paymentStatus:"unpaid",updatedAt:new Date()}});}}return returnToClient(res,"cancelled");});
+
+paymentsRouter.get("/mine",authenticate,allowRoles("customer"),async(req,res)=>{
+ const items=await db.collection("transactions").find({customerId:req.user!.id}).sort({createdAt:-1}).limit(100).toArray();
+ res.json({items});
+});
