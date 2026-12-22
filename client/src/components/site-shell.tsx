@@ -5,7 +5,10 @@ import { usePathname, useRouter } from "next/navigation";
 import { ArrowUpRight, Menu, X, LogOut, LayoutDashboard } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 export function SiteShell({children}:{children:React.ReactNode}) {
-  const [open,setOpen]=useState(false);\n  const [profileOpen,setProfileOpen]=useState(false);\n  const [newsletterEmail,setNewsletterEmail]=useState("");\n  const [newsletterMessage,setNewsletterMessage]=useState("");
+  const [open,setOpen]=useState(false);
+  const [profileOpen,setProfileOpen]=useState(false);
+  const [newsletterEmail,setNewsletterEmail]=useState("");
+  const [newsletterMessage,setNewsletterMessage]=useState("");
   const path=usePathname(); const router=useRouter();
   const {data:session}=authClient.useSession();
   const links=[["Home","/"],["Catering Services","/packages"],["About Us","/about"],["Contact","/contact"]];
