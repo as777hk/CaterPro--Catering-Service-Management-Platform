@@ -16,7 +16,8 @@ export const auth=betterAuth({
   isActive:{type:"boolean",required:false,defaultValue:true,input:false},
   phone:{type:"string",required:false,input:true},
   address:{type:"string",required:false,input:true},
-  businessName:{type:"string",required:false,input:false}
+  businessName:{type:"string",required:false,input:false},
+  businessProfile:{type:"json",required:false,input:false}
  }},
  plugins:[jwt()],
  advanced:{database:{joins:true},defaultCookieAttributes:{sameSite:env.NODE_ENV==="production"?"none":"lax",secure:env.NODE_ENV==="production"}},
