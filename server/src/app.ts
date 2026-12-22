@@ -40,6 +40,7 @@ app.use("/api/analytics",analyticsRouter);
 app.use("/api/payments",paymentsRouter);
 app.use("/api/ai",aiRouter);
 app.use("/api/me",meRouter);
+app.use("/api/profile",meRouter);
 app.use("/api/reviews",reviewsRouter);
 app.use(notFound);
 app.use(errorHandler);
