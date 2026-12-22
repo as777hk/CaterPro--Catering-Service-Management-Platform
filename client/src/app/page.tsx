@@ -3,7 +3,11 @@ import { ArrowRight, CheckCircle2, ChefHat, ClipboardCheck, Clock3, ShieldCheck,
 import { PackageCard, type CateringPackage } from "@/components/package-card";
 type Category={_id:string;name:string;description?:string;image?:string};
 import { ChatAssistant } from "@/components/chat-assistant";
-async function categories():Promise<Category[]>{\n  const base=process.env.NEXT_PUBLIC_API_URL||"http://localhost:5000/api";\n  try{const r=await fetch(`${base}/categories`,{cache:"no-store"});if(!r.ok)return[];const d=await r.json();return d.items||[];}catch{return[];}\n}\nasync function featured():Promise<CateringPackage[]>{
+async function categories():Promise<Category[]>{
+  const base=process.env.NEXT_PUBLIC_API_URL||"http://localhost:5000/api";
+  try{const r=await fetch(`${base}/categories`,{cache:"no-store"});if(!r.ok)return[];const d=await r.json();return d.items||[];}catch{return[];}
+}
+async function featured():Promise<CateringPackage[]>{
   const base=process.env.NEXT_PUBLIC_API_URL||"http://localhost:5000/api";
   try{const r=await fetch(`${base}/packages?limit=3&sort=created_desc`,{cache:"no-store"});if(!r.ok)return[];const d=await r.json();return d.items||[];}catch{return[];}
 }
