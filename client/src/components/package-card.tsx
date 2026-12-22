@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowUpRight, Users } from "lucide-react";
-import { money } from "@/lib/api";
+import { money } from "@/lib/format";
 export type CateringPackage = { _id:string; id?:string; name:string; description:string; image?:string; pricePerPerson:number; minGuests:number; categoryName?:string; category?:string; managerName?:string };
 export function PackageCard({item}:{item:CateringPackage}) {
   const id=item._id||item.id||"";
