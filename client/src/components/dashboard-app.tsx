@@ -50,7 +50,7 @@ export function DashboardApp(){
  }catch(e:any){setErr(e.message);}finally{setBusy(false);}}
  useEffect(()=>{if(me)load();},[me,section,adminSearch,adminStatus,adminCategoryId,adminPayment,adminDate,adminManagerId]);
  useEffect(()=>{if((me?.role==="manager"||me?.role==="admin")&&section==="packages")api<{items:any[]}>("/categories").then(r=>setCategories(r.items||[])).catch(()=>setCategories([]));},[me,section]);
- async function action(path:string,method:string="PATCH",body?:any){setNotice("");setErr("");try{const result:any=await api(path,{method,body:body?JSON.stringify(body):undefined});if(result.gatewayUrl){window.location.href=result.gatewayUrl;return;}setNotice("Changes saved successfully.");await load();}catch(e:any){setErr(e.message);}}
+ async function action(path:string,method:string="PATCH",body?:any){setNotice("");setErr("");try{const result:any=await api(path,{method,body:body?JSON.stringify(body):undefined});if(result.checkoutUrl){window.location.href=result.checkoutUrl;return;}setNotice("Changes saved successfully.");await load();}catch(e:any){setErr(e.message);}}
  const links=me?nav[me.role]:[];
  if(isPending||(!me&&!err))return <div className="container py-24 text-center muted">Preparing your workspace…</div>;
  if(!me)return <div className="container py-24 text-center"><AlertCircle className="mx-auto text-[#C85A17]"/><h1 className="display text-3xl mt-4">Workspace unavailable</h1><p className="muted mt-3">{err||"Please sign in to continue."}</p><Link href="/login" className="btn btn-primary mt-5">Log in</Link></div>;
