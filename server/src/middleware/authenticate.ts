@@ -1,12 +1,12 @@
 import type { Request, Response, NextFunction } from "express";
-import { createRemoteJWKSet, importJWK, importSPKI, jwtVerify } from "jose";
+import { createRemoteJWKSet, importJWK, importSPKI, jwtVerify, type FlattenedJWSInput, type JWTHeaderParameters } from "jose";
 import { env } from "../config/env.js";
 import { appDb, db } from "../config/database.js";
 import type { Role } from "../types.js";
 
 const remoteJwks = createRemoteJWKSet(new URL(`${env.BETTER_AUTH_URL}/api/auth/jwks`));
 
-async function resolveVerificationKey(header: { kid?: string; alg?: string }, token: string) {
+async function resolveVerificationKey(header: JWTHeaderParameters, token: FlattenedJWSInput) {
   if (header.kid && header.alg) {
     try {
       // Better Auth stores its signing keys in the MongoDB "jwks" collection.
@@ -32,7 +32,7 @@ async function resolveVerificationKey(header: { kid?: string; alg?: string }, to
       // A malformed/rotated local record must not prevent remote JWKS fallback.
     }
   }
-  return remoteJwks(header as any, token);
+  return remoteJwks(header, token);
 }
 
 export async function authenticate(req: Request, res: Response, next: NextFunction) {
