@@ -17,7 +17,8 @@ const pretty=(s:string)=>s.replaceAll("-"," ").replace(/\b\w/g,m=>m.toUpperCase(
 export function DashboardApp(){
  const pathname=usePathname(),router=useRouter();const {data:session,isPending}=authClient.useSession();
  const [me,setMe]=useState<Me|null>(null),[data,setData]=useState<any>(null),[busy,setBusy]=useState(true),[err,setErr]=useState(""),[notice,setNotice]=useState("");
- const [form,setForm]=useState<any>({name:"",description:"",categoryId:"",image:"",pricePerPerson:"",minGuests:"",menuItems:"",phone:"",address:"",eventDate:"",guestCount:"",location:"",eventType:"Wedding",specialInstructions:""});\n const [categories,setCategories]=useState<any[]>([]);
+ const [form,setForm]=useState<any>({name:"",description:"",categoryId:"",image:"",pricePerPerson:"",minGuests:"",menuItems:"",phone:"",address:"",eventDate:"",guestCount:"",location:"",eventType:"Wedding",specialInstructions:""});
+ const [categories,setCategories]=useState<any[]>([]);
  const parts=pathname.split("/").filter(Boolean);const routeRole=(parts[1]||"") as Role;const section=parts[2]||"";
  useEffect(()=>{if(isPending)return;if(!session?.user){router.replace("/login");return;}api<Me>("/me").then(u=>{setMe(u);if(routeRole!==u.role)router.replace(`/dashboard/${u.role}`);}).catch(e=>{setErr(e.message);}).finally(()=>setBusy(false));},[session,isPending,routeRole,router]);
  async function load(){if(!me)return;setBusy(true);setErr("");try{let path="/analytics/customer";if(me.role==="manager")path="/analytics/manager";if(me.role==="admin")path="/analytics/admin";
@@ -40,7 +41,8 @@ export function DashboardApp(){
  else result={};
  setData(result);
  }catch(e:any){setErr(e.message);}finally{setBusy(false);}}
- useEffect(()=>{if(me)load();},[me,section]);\n useEffect(()=>{if(me?.role==="manager"&&section==="packages")api<{items:any[]}>("/categories").then(r=>setCategories(r.items||[])).catch(()=>setCategories([]));},[me,section]);
+ useEffect(()=>{if(me)load();},[me,section]);
+ useEffect(()=>{if(me?.role==="manager"&&section==="packages")api<{items:any[]}>("/categories").then(r=>setCategories(r.items||[])).catch(()=>setCategories([]));},[me,section]);
  async function action(path:string,method:string="PATCH",body?:any){setNotice("");setErr("");try{const result:any=await api(path,{method,body:body?JSON.stringify(body):undefined});if(result.gatewayUrl){window.location.href=result.gatewayUrl;return;}setNotice("Changes saved successfully.");await load();}catch(e:any){setErr(e.message);}}
  const links=me?nav[me.role]:[];
  if(isPending||(!me&&!err))return <div className="container py-24 text-center muted">Preparing your workspace…</div>;
@@ -60,7 +62,8 @@ export function DashboardApp(){
  if(section==="bookings"&&me.role==="manager")return <DataTable rows={rows} columns={["packageName","customerName","eventDate","guestCount","totalAmount","bookingStatus","paymentStatus"]} actions={(x:any)=>x.bookingStatus==="pending"?<div className="flex gap-2"><button className="text-green-700 text-xs font-bold" onClick={()=>action(`/manager/bookings/${x._id}/decision`,"PATCH",{decision:"accepted"})}>Accept</button><button className="text-red-600 text-xs font-bold" onClick={()=>action(`/manager/bookings/${x._id}/decision`,"PATCH",{decision:"rejected"})}>Reject</button></div>:undefined}/>;
  if(section==="events")return <DataTable rows={rows} columns={["packageName","customerName","eventDate","guestCount","eventStatus","totalAmount"]} actions={(x:any)=>{const states=["confirmed","preparation","in_progress","completed"];const next=states[states.indexOf(x.eventStatus||x.bookingStatus)+1];return next?<button className="text-[#1f5b43] text-xs font-bold" onClick={()=>action(`/manager/events/${x._id}/status`,"PATCH",{status:next})}>Move to {pretty(next)}</button>:null;}}/>;
  if(section==="payments"||section==="transactions")return <DataTable rows={rows} columns={["customerName","managerName","amount","method","status","transactionId","createdAt"]}/>;
- if(section==="bookings"&&me.role==="customer")return <CustomerBookings rows={rows} action={action}/>;\n if(section==="bookings"&&me.role==="admin")return <DataTable rows={rows} columns={["packageName","customerName","managerName","eventDate","guestCount","totalAmount","bookingStatus","paymentStatus"]}/>;
+ if(section==="bookings"&&me.role==="customer")return <CustomerBookings rows={rows} action={action}/>;
+ if(section==="bookings"&&me.role==="admin")return <DataTable rows={rows} columns={["packageName","customerName","managerName","eventDate","guestCount","totalAmount","bookingStatus","paymentStatus"]}/>;
  if(section==="packages"&&me.role==="customer")return <div className="grid-cards">{rows.map((x:any)=><div className="card p-4" key={x._id}><img src={x.image||"https://images.unsplash.com/photo-1555244162-803834f70033?w=800"} className="package-image rounded-xl" alt={x.name}/><h3 className="font-semibold mt-3">{x.name}</h3><p className="muted text-sm mt-1">{money(x.pricePerPerson)} / guest</p><Link href={`/packages/${x._id}`} className="btn btn-primary mt-4">View package</Link></div>)}</div>;
  return <div className="grid md:grid-cols-2 gap-5"><div className="card p-5"><h3 className="font-semibold">Recent activity</h3><p className="muted text-sm mt-2">Your latest platform activity and booking updates will appear here.</p></div><div className="card p-5"><h3 className="font-semibold">Next steps</h3><p className="muted text-sm mt-2">{me.role==="customer"?"Explore packages and submit your event requirements.":me.role==="manager"?"Publish a package and review incoming booking requests.":"Manage catering partners and monitor platform activity."}</p></div></div>;
  }
