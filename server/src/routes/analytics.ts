@@ -16,7 +16,7 @@ analyticsRouter.get("/customer",allowRoles("customer"),async(req,res)=>{
 analyticsRouter.get("/manager",allowRoles("manager"),async(req,res)=>{
  const id=req.user!.id;const [totalPackages,totalRequests,confirmedBookings,completedEvents,bookingValue,revenue,pending]=await Promise.all([
   appDb.collection("packages").countDocuments({managerId:id}),
-  appDb.collection("bookings").countDocuments({managerId:id,bookingStatus:"pending"}),
+  appDb.collection("bookings").countDocuments({managerId:id}),
   appDb.collection("bookings").countDocuments({managerId:id,bookingStatus:"confirmed"}),
   appDb.collection("bookings").countDocuments({managerId:id,eventStatus:"completed"}),
   appDb.collection("bookings").aggregate([{$match:{managerId:id,bookingStatus:{$in:["pending","confirmed"]}}},{$group:{_id:null,total:{$sum:"$totalAmount"}}}]).toArray(),
