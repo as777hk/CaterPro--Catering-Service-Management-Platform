@@ -1,31 +1,187 @@
-import {Router} from "express";
-import {appDb} from "../config/database.js";
-import {authenticate,allowRoles} from "../middleware/authenticate.js";
-import {newId} from "../lib/ids.js";
-export const managerRouter=Router();
-managerRouter.use(authenticate,allowRoles("manager"));
-managerRouter.get("/packages",async(req,res)=>{const items=await appDb.collection("packages").find({managerId:req.user!.id}).sort({createdAt:-1}).toArray();res.json({items});});
-managerRouter.post("/packages",async(req,res)=>{
- const {name,description,categoryId,image}=req.body;const pricePerPerson=Number(req.body.pricePerPerson),minGuests=Number(req.body.minGuests);
- if(String(name||"").trim().length<3||String(description||"").trim().length<10||!categoryId||!Number.isFinite(pricePerPerson)||pricePerPerson<=0||!Number.isInteger(minGuests)||minGuests<1)return res.status(400).json({message:"Enter a valid package name, description, category, price and minimum guest count."});
- const category=await appDb.collection("categories").findOne({_id:String(categoryId),isActive:{$ne:false}});if(!category)return res.status(400).json({message:"Select an active catering category."});
- const menuItems=Array.isArray(req.body.menuItems)?req.body.menuItems.slice(0,40).map((m:any)=>({name:String(m.name||"").slice(0,80),description:String(m.description||"").slice(0,300),image:String(m.image||""),foodCategory:["Main Course","Appetizer","Dessert","Beverage"].includes(m.foodCategory)?m.foodCategory:"Main Course"})).filter((m:any)=>m.name):[];
- const item={_id:newId(),managerId:req.user!.id,managerName:req.user!.name,name:String(name).trim(),description:String(description).trim(),categoryId:String(categoryId),categoryName:category.name,image:String(image||""),pricePerPerson,minGuests,menuItems,status:"published",isAvailable:true,createdAt:new Date(),updatedAt:new Date()};
- await appDb.collection("packages").insertOne(item);res.status(201).json({item});
+import { Router } from "express";
+import { appDb } from "../config/database.js";
+import { authenticate, allowRoles } from "../middleware/authenticate.js";
+import { newId } from "../lib/ids.js";
+
+export const managerRouter = Router();
+managerRouter.use(authenticate, allowRoles("manager"));
+
+const foodCategories = ["Main Course", "Appetizer", "Dessert", "Beverage"] as const;
+function normalizeMenuItems(items: any[]) {
+  return items.slice(0, 40).map((item) => ({
+    name: String(item?.name || "").trim().slice(0, 80),
+    description: String(item?.description || "").trim().slice(0, 300),
+    image: String(item?.image || "").trim().slice(0, 1000),
+    foodCategory: foodCategories.includes(item?.foodCategory) ? item.foodCategory : "Main Course",
+  })).filter((item) => item.name.length > 0);
+}
+
+managerRouter.get("/packages", async (req, res) => {
+  const items = await appDb.collection("packages").find({ managerId: req.user!.id }).sort({ createdAt: -1 }).toArray();
+  res.json({ items });
 });
-managerRouter.patch("/packages/:id",async(req,res)=>{
- const current=await appDb.collection("packages").findOne({_id:req.params.id,managerId:req.user!.id});if(!current)return res.status(404).json({message:"Package not found."});
- const update:any={updatedAt:new Date()};for(const key of ["name","description","image","isAvailable","status"])if(req.body[key]!==undefined)update[key]=req.body[key];
- if(req.body.pricePerPerson!==undefined){const n=Number(req.body.pricePerPerson);if(!Number.isFinite(n)||n<=0)return res.status(400).json({message:"Price must be greater than zero."});update.pricePerPerson=n;}
- if(req.body.minGuests!==undefined){const n=Number(req.body.minGuests);if(!Number.isInteger(n)||n<1)return res.status(400).json({message:"Minimum guests must be positive."});update.minGuests=n;}
- if(req.body.menuItems!==undefined){if(!Array.isArray(req.body.menuItems))return res.status(400).json({message:"Menu items must be an array."});update.menuItems=req.body.menuItems.slice(0,40);}
- if(req.body.categoryId){const category=await appDb.collection("categories").findOne({_id:String(req.body.categoryId)});if(!category)return res.status(400).json({message:"Category not found."});update.categoryId=category._id;update.categoryName=category.name;}
- await appDb.collection("packages").updateOne({_id:current._id,managerId:req.user!.id},{$set:update});res.json({success:true});
+
+managerRouter.post("/packages", async (req, res) => {
+  const name = String(req.body.name || "").trim();
+  const description = String(req.body.description || "").trim();
+  const categoryId = String(req.body.categoryId || "");
+  const image = String(req.body.image || "").trim();
+  const pricePerPerson = Number(req.body.pricePerPerson);
+  const minGuests = Number(req.body.minGuests);
+
+  if (name.length < 3 || description.length < 10 || !categoryId ||
+      !Number.isFinite(pricePerPerson) || pricePerPerson <= 0 ||
+      !Number.isInteger(minGuests) || minGuests < 1) {
+    return res.status(400).json({ message: "Enter a valid package name, description, category, price and minimum guest count." });
+  }
+
+  if (!Array.isArray(req.body.menuItems)) {
+    return res.status(400).json({ message: "Add at least one menu item to your package." });
+  }
+  const menuItems = normalizeMenuItems(req.body.menuItems);
+  if (!menuItems.length) return res.status(400).json({ message: "Each package must include at least one named menu item." });
+
+  const category = await appDb.collection("categories").findOne({ _id: categoryId, isActive: { $ne: false } });
+  if (!category) return res.status(400).json({ message: "Select an active catering category." });
+
+  const item = {
+    _id: newId(), managerId: req.user!.id, managerName: req.user!.name,
+    name, description, categoryId, categoryName: category.name, image,
+    pricePerPerson, minGuests, menuItems,
+    status: "published", isAvailable: true,
+    createdAt: new Date(), updatedAt: new Date(),
+  };
+  await appDb.collection("packages").insertOne(item);
+  res.status(201).json({ item });
 });
-managerRouter.delete("/packages/:id",async(req,res)=>{const used=await appDb.collection("bookings").countDocuments({packageId:req.params.id});if(used)return res.status(409).json({message:"This package has historical bookings. Hide it instead of deleting it."});const r=await appDb.collection("packages").deleteOne({_id:req.params.id,managerId:req.user!.id});if(!r.deletedCount)return res.status(404).json({message:"Package not found."});res.json({success:true});});
-managerRouter.get("/bookings",async(req,res)=>{const items=await appDb.collection("bookings").find({managerId:req.user!.id}).sort({eventDate:1}).toArray();res.json({items});});
-managerRouter.patch("/bookings/:id/decision",async(req,res)=>{const b=await appDb.collection("bookings").findOne({_id:req.params.id,managerId:req.user!.id,bookingStatus:"pending"});if(!b)return res.status(404).json({message:"Pending booking request not found."});if(!["accepted","rejected"].includes(req.body.decision))return res.status(400).json({message:"Decision must be accepted or rejected."});const next=req.body.decision==="accepted"?"confirmed":"rejected";await appDb.collection("bookings").updateOne({_id:b._id,bookingStatus:"pending"},{$set:{bookingStatus:next,eventStatus:next==="confirmed"?"confirmed":null,updatedAt:new Date()}});res.json({success:true,bookingStatus:next});});
-managerRouter.get("/events",async(req,res)=>{const items=await appDb.collection("bookings").find({managerId:req.user!.id,bookingStatus:"confirmed"}).sort({eventDate:1}).toArray();res.json({items});});
-managerRouter.patch("/events/:id/status",async(req,res)=>{const b=await appDb.collection("bookings").findOne({_id:req.params.id,managerId:req.user!.id,bookingStatus:"confirmed"});if(!b)return res.status(404).json({message:"Confirmed event not found."});const flow=["confirmed","preparation","in_progress","completed"],current=b.eventStatus||"confirmed",next=String(req.body.status);if(flow.indexOf(next)!==flow.indexOf(current)+1)return res.status(409).json({message:`Event progress must move from ${current} to the next stage.`});await appDb.collection("bookings").updateOne({_id:b._id,managerId:req.user!.id},{$set:{eventStatus:next,updatedAt:new Date(),...(next==="completed"?{completedAt:new Date()}:{})}});res.json({success:true,eventStatus:next,paymentEnabled:next==="completed"});});
-managerRouter.get("/payments",async(req,res)=>{const items=await appDb.collection("transactions").find({managerId:req.user!.id}).sort({createdAt:-1}).toArray();const unpaid=await appDb.collection("bookings").find({managerId:req.user!.id,bookingStatus:"confirmed",eventStatus:"completed",paymentStatus:{$ne:"paid"}}).sort({eventDate:-1}).toArray();res.json({items,awaitingPayment:unpaid});});
-managerRouter.patch("/profile",async(req,res)=>{const update:any={updatedAt:new Date()};for(const k of ["name","phone","address","image","businessName"])if(req.body[k]!==undefined)update[k]=String(req.body[k]).slice(0,300);await appDb.collection("user").updateOne({$or:[{id:req.user!.id},{_id:req.user!.id}]},{$set:update});res.json({success:true});});
+
+managerRouter.patch("/packages/:id", async (req, res) => {
+  const current = await appDb.collection("packages").findOne({ _id: req.params.id, managerId: req.user!.id });
+  if (!current) return res.status(404).json({ message: "Package not found." });
+
+  const update: any = { updatedAt: new Date() };
+  if (req.body.name !== undefined) {
+    const value = String(req.body.name).trim();
+    if (value.length < 3) return res.status(400).json({ message: "Package name must contain at least 3 characters." });
+    update.name = value;
+  }
+  if (req.body.description !== undefined) {
+    const value = String(req.body.description).trim();
+    if (value.length < 10) return res.status(400).json({ message: "Package description must contain at least 10 characters." });
+    update.description = value;
+  }
+  if (req.body.image !== undefined) update.image = String(req.body.image).trim().slice(0, 1000);
+  if (req.body.status !== undefined) {
+    if (!["published", "hidden"].includes(req.body.status)) return res.status(400).json({ message: "Package status must be published or hidden." });
+    update.status = req.body.status;
+  }
+  if (req.body.isAvailable !== undefined) {
+    if (typeof req.body.isAvailable !== "boolean") return res.status(400).json({ message: "Availability must be true or false." });
+    update.isAvailable = req.body.isAvailable;
+  }
+  if (req.body.pricePerPerson !== undefined) {
+    const value = Number(req.body.pricePerPerson);
+    if (!Number.isFinite(value) || value <= 0) return res.status(400).json({ message: "Price must be greater than zero." });
+    update.pricePerPerson = value;
+  }
+  if (req.body.minGuests !== undefined) {
+    const value = Number(req.body.minGuests);
+    if (!Number.isInteger(value) || value < 1) return res.status(400).json({ message: "Minimum guests must be a positive whole number." });
+    update.minGuests = value;
+  }
+  if (req.body.menuItems !== undefined) {
+    if (!Array.isArray(req.body.menuItems)) return res.status(400).json({ message: "Menu items must be an array." });
+    const menuItems = normalizeMenuItems(req.body.menuItems);
+    if (!menuItems.length) return res.status(400).json({ message: "Keep at least one named menu item in the package." });
+    update.menuItems = menuItems;
+  }
+  if (req.body.categoryId !== undefined) {
+    const category = await appDb.collection("categories").findOne({ _id: String(req.body.categoryId), isActive: { $ne: false } });
+    if (!category) return res.status(400).json({ message: "Select an active catering category." });
+    update.categoryId = category._id;
+    update.categoryName = category.name;
+  }
+
+  await appDb.collection("packages").updateOne({ _id: current._id, managerId: req.user!.id }, { $set: update });
+  res.json({ success: true });
+});
+
+managerRouter.delete("/packages/:id", async (req, res) => {
+  const used = await appDb.collection("bookings").countDocuments({ packageId: req.params.id });
+  if (used) return res.status(409).json({ message: "This package has historical bookings. Hide it instead of deleting it." });
+  const result = await appDb.collection("packages").deleteOne({ _id: req.params.id, managerId: req.user!.id });
+  if (!result.deletedCount) return res.status(404).json({ message: "Package not found." });
+  res.json({ success: true });
+});
+
+managerRouter.get("/bookings", async (req, res) => {
+  const items = await appDb.collection("bookings").find({ managerId: req.user!.id }).sort({ eventDate: 1 }).toArray();
+  res.json({ items });
+});
+
+managerRouter.patch("/bookings/:id/decision", async (req, res) => {
+  const booking = await appDb.collection("bookings").findOne({
+    _id: req.params.id, managerId: req.user!.id, bookingStatus: "pending",
+  });
+  if (!booking) return res.status(404).json({ message: "Pending booking request not found." });
+  if (!["accepted", "rejected"].includes(req.body.decision)) {
+    return res.status(400).json({ message: "Decision must be accepted or rejected." });
+  }
+  const next = req.body.decision === "accepted" ? "confirmed" : "rejected";
+  await appDb.collection("bookings").updateOne(
+    { _id: booking._id, managerId: req.user!.id, bookingStatus: "pending" },
+    { $set: { bookingStatus: next, eventStatus: next === "confirmed" ? "confirmed" : null, updatedAt: new Date() } },
+  );
+  res.json({ success: true, bookingStatus: next });
+});
+
+managerRouter.get("/events", async (req, res) => {
+  const items = await appDb.collection("bookings").find({
+    managerId: req.user!.id, bookingStatus: "confirmed",
+  }).sort({ eventDate: 1 }).toArray();
+  res.json({ items });
+});
+
+managerRouter.patch("/events/:id/status", async (req, res) => {
+  const booking = await appDb.collection("bookings").findOne({
+    _id: req.params.id, managerId: req.user!.id, bookingStatus: "confirmed",
+  });
+  if (!booking) return res.status(404).json({ message: "Confirmed event not found." });
+  const flow = ["confirmed", "preparation", "in_progress", "completed"];
+  const current = booking.eventStatus || "confirmed";
+  const next = String(req.body.status);
+  if (flow.indexOf(next) !== flow.indexOf(current) + 1) {
+    return res.status(409).json({ message: `Event progress must move from ${current} to the next stage.` });
+  }
+  await appDb.collection("bookings").updateOne(
+    { _id: booking._id, managerId: req.user!.id, bookingStatus: "confirmed" },
+    { $set: { eventStatus: next, updatedAt: new Date(), ...(next === "completed" ? { completedAt: new Date() } : {}) } },
+  );
+  res.json({ success: true, eventStatus: next, paymentEnabled: next === "completed" });
+});
+
+managerRouter.get("/payments", async (req, res) => {
+  const [items, awaitingPayment] = await Promise.all([
+    appDb.collection("transactions").find({ managerId: req.user!.id }).sort({ createdAt: -1 }).toArray(),
+    appDb.collection("bookings").find({
+      managerId: req.user!.id, bookingStatus: "confirmed",
+      eventStatus: "completed", paymentStatus: { $ne: "paid" },
+    }).sort({ eventDate: -1 }).toArray(),
+  ]);
+  res.json({ items, awaitingPayment });
+});
+
+managerRouter.patch("/profile", async (req, res) => {
+  const update: any = { updatedAt: new Date() };
+  for (const key of ["name", "phone", "address", "image", "businessName"]) {
+    if (req.body[key] !== undefined) update[key] = String(req.body[key]).trim().slice(0, 300);
+  }
+  if (update.name !== undefined && update.name.length < 2) {
+    return res.status(400).json({ message: "Name must contain at least 2 characters." });
+  }
+  await appDb.collection("user").updateOne(
+    { $or: [{ id: req.user!.id }, { _id: req.user!.id }] },
+    { $set: update },
+  );
+  res.json({ success: true });
+});
