@@ -125,7 +125,7 @@ managerRouter.get("/bookings", async (req, res) => {
   res.json({ items });
 });
 
-managerRouter.patch("/bookings/:id/decision", async (req, res) => {
+managerRouter.patch(["/bookings/:id/decision", "/bookings/:id/respond"], async (req, res) => {
   const booking = await appDb.collection("bookings").findOne({
     _id: req.params.id, managerId: req.user!.id, bookingStatus: "pending",
   });
