@@ -5,7 +5,7 @@ import { env } from "./env.js";
 
 export const mongoClient = new MongoClient(env.MONGODB_URI, { serverSelectionTimeoutMS: 10000 });
 await mongoClient.connect();
-export const db = mongoClient.db(env.MONGODB_DB) as Db<any>;
+export const db = mongoClient.db(env.MONGODB_DB) as Db;
 
 export async function ensureIndexes() {
   await Promise.all([
