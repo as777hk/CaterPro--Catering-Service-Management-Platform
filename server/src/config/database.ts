@@ -26,6 +26,8 @@ export async function ensureIndexes() {
     ),
     db.collection("categories").createIndex({ name: 1 }, { unique: true }),
     db.collection("categories").createIndex({ slug: 1 }, { unique: true }),
+    db.collection("reviews").createIndex({ bookingId: 1 }, { unique: true }),
+    db.collection("reviews").createIndex({ isApproved: 1, createdAt: -1 }),
     db.collection("packages").createIndex({ name: "text", description: "text" }, { name: "package_name_description_text" }),
     db.collection("packages").createIndex({ categoryId: 1, pricePerPerson: 1 }),
     db.collection("packages").createIndex({ managerId: 1, isDeleted: 1 })
