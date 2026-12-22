@@ -1,7 +1,7 @@
 import type {Request,Response,NextFunction} from "express";
 import {createRemoteJWKSet,jwtVerify} from "jose";
 import {env} from "../config/env.js";
-import {db} from "../config/database.js";
+import {appDb} from "../config/database.js";
 import type {Role} from "../types.js";
 const jwks=createRemoteJWKSet(new URL(`${env.BETTER_AUTH_URL}/api/auth/jwks`));
 export async function authenticate(req:Request,res:Response,next:NextFunction){
@@ -11,7 +11,7 @@ export async function authenticate(req:Request,res:Response,next:NextFunction){
   const token=header.slice(7);
   const {payload}=await jwtVerify(token,jwks,{issuer:env.BETTER_AUTH_URL,audience:env.BETTER_AUTH_URL});
   if(typeof payload.sub!=="string")return res.status(401).json({message:"Invalid authentication token."});
-  const user=await db.collection("user").findOne({$or:[{id:payload.sub},{_id:payload.sub}]});
+  const user=await appDb.collection("user").findOne({$or:[{id:payload.sub},{_id:payload.sub}]});
   if(!user)return res.status(401).json({message:"User account was not found."});
   if(user.isActive===false)return res.status(403).json({message:"This account is currently suspended."});
   const role=(["customer","manager","admin"].includes(user.role)?user.role:"customer") as Role;
