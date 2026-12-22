@@ -70,8 +70,8 @@ async function main() {
     await appDb.collection("categories").updateOne(
       { slug: category.slug },
       {
-        $set: { name: category.name, description: category.description, image: category.image, isActive: true, updatedAt: new Date() },
-        $setOnInsert: { _id: id, slug: category.slug, iconOrImage: category.image, createdAt: new Date() },
+        $set: { name: category.name, description: category.description, image: category.image, iconOrImage: category.image, isActive: true, updatedAt: new Date() },
+        $setOnInsert: { _id: id, slug: category.slug, createdAt: new Date() },
       },
       { upsert: true },
     );
