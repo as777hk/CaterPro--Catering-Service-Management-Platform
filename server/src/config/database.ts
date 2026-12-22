@@ -6,7 +6,7 @@ import { env } from "./env.js";
 export const mongoClient = new MongoClient(env.MONGODB_URI, { serverSelectionTimeoutMS: 10000 });
 await mongoClient.connect();
 export const db = mongoClient.db(env.MONGODB_DB);
-type AppDocument = Document & { _id: string };
+type AppDocument = Document & { _id: string; statusHistory?: any[] };
 type ApplicationDatabase = Omit<Db, "collection"> & { collection(name: string): Collection<AppDocument> };
 // Application records use UUID string identifiers; Better Auth keeps the native Db handle above.
 export const appDb = db as unknown as ApplicationDatabase;
