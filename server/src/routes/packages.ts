@@ -9,9 +9,9 @@ packagesRouter.get("/",async(req,res)=>{
  const min=req.query.minPrice!==undefined?Number(req.query.minPrice):undefined,max=req.query.maxPrice!==undefined?Number(req.query.maxPrice):undefined;
  if((min!==undefined&&(!Number.isFinite(min)||min<0))||(max!==undefined&&(!Number.isFinite(max)||max<0)))return res.status(400).json({message:"Price filters must be non-negative numbers."});
  if(min!==undefined&&max!==undefined&&min>max)return res.status(400).json({message:"Minimum price cannot exceed maximum price."});
- const filter:any={status:"published",isAvailable:true};
+ const filter:any={status:"published",isAvailable:true,isDeleted:{$ne:true},isVisible:{$ne:false}};
  if(req.query.search)filter.name={$regex:escapeRegex(String(req.query.search).slice(0,80)),$options:"i"};
- if(req.query.category)filter.categoryId=String(req.query.category);
+ if(req.query.category||req.query.categoryId)filter.categoryId=String(req.query.category||req.query.categoryId);
  if(min!==undefined||max!==undefined)filter.pricePerPerson={$gte:min??0,...(max!==undefined?{$lte:max}:{})};
  const sortKey=String(req.query.sort||"created_desc");
  const sort:any=sortKey==="price_asc"?{pricePerPerson:1}:sortKey==="price_desc"?{pricePerPerson:-1}:{createdAt:-1};
@@ -22,5 +22,9 @@ packagesRouter.get("/",async(req,res)=>{
  const visible=items.filter(x=>managerMap.get(x.managerId)?.isActive!==false).map(x=>({...x,categoryName:catMap.get(x.categoryId)||"Catering",managerName:managerMap.get(x.managerId)?.businessName||managerMap.get(x.managerId)?.name||"Catering partner"}));
  res.json({items:visible,pagination:{page,limit,total,pages:Math.max(1,Math.ceil(total/limit))}});
 });
-packagesRouter.get("/:id",async(req,res)=>{const item=await appDb.collection("packages").findOne({_id:req.params.id,status:"published",isAvailable:true});if(!item)return res.status(404).json({message:"Package not found or no longer available."});const [category,manager]=await Promise.all([appDb.collection("categories").findOne({_id:item.categoryId}),appDb.collection("user").findOne({$or:[{id:item.managerId},{_id:item.managerId}]})]);if(manager?.isActive===false)return res.status(404).json({message:"This catering partner is currently unavailable."});res.json({item:{...item,categoryName:category?.name||"Catering",managerName:manager?.businessName||manager?.name||"Catering partner"}});});
+packagesRouter.get("/featured",async(_req,res)=>{
+ const items=await appDb.collection("packages").find({status:"published",isAvailable:true,isDeleted:{$ne:true},isVisible:{$ne:false},isFeatured:true}).sort({createdAt:-1}).limit(6).toArray();
+ res.json({items});
+});
+packagesRouter.get("/:id",async(req,res)=>{const item=await appDb.collection("packages").findOne({_id:req.params.id,status:"published",isAvailable:true,isDeleted:{$ne:true},isVisible:{$ne:false}});if(!item)return res.status(404).json({message:"Package not found or no longer available."});const [category,manager]=await Promise.all([appDb.collection("categories").findOne({_id:item.categoryId}),appDb.collection("user").findOne({$or:[{id:item.managerId},{_id:item.managerId}]})]);if(manager?.isActive===false)return res.status(404).json({message:"This catering partner is currently unavailable."});res.json({item:{...item,categoryName:category?.name||"Catering",managerName:manager?.businessName||manager?.name||"Catering partner"}});});
 packagesRouter.get("/manager/mine",authenticate,allowRoles("manager"),async(req,res)=>{const items=await appDb.collection("packages").find({managerId:req.user!.id}).sort({createdAt:-1}).toArray();res.json({items});});
