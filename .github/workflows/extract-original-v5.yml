@@ -1,0 +1,44 @@
+name: Extract original CaterPro v5 ZIP
+on:
+  push:
+    branches:
+      - caterpro-gemini-reference-match
+    paths:
+      - .github/workflows/extract-original-v5.yml
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: caterpro-gemini-reference-match
+          fetch-depth: 0
+      - name: Extract the uploaded original ZIP into separate client and server folders
+        run: |
+          test -f caterpro-final-complete-v5.zip
+          rm -rf /tmp/caterpro-v5-extract
+          mkdir -p /tmp/caterpro-v5-extract
+          unzip -q caterpro-final-complete-v5.zip -d /tmp/caterpro-v5-extract
+          test -d /tmp/caterpro-v5-extract/caterpro-final-complete/caterpro-client
+          test -d /tmp/caterpro-v5-extract/caterpro-final-complete/caterpro-server
+          rm -rf caterpro-client caterpro-server
+          cp -a /tmp/caterpro-v5-extract/caterpro-final-complete/caterpro-client ./caterpro-client
+          cp -a /tmp/caterpro-v5-extract/caterpro-final-complete/caterpro-server ./caterpro-server
+          cp -f /tmp/caterpro-v5-extract/caterpro-final-complete/DEPLOYMENT_GUIDE.md ./DEPLOYMENT_GUIDE.md
+          cp -f /tmp/caterpro-v5-extract/caterpro-final-complete/GPT_MASTER_PROMPT.md ./GPT_MASTER_PROMPT.md
+          cp -f /tmp/caterpro-v5-extract/caterpro-final-complete/SUBMISSION_CHECKLIST.md ./SUBMISSION_CHECKLIST.md
+          mkdir -p original-v5-scripts
+          cp -a /tmp/caterpro-v5-extract/caterpro-final-complete/scripts/. ./original-v5-scripts/
+      - name: Commit extracted source
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add caterpro-client caterpro-server DEPLOYMENT_GUIDE.md GPT_MASTER_PROMPT.md SUBMISSION_CHECKLIST.md original-v5-scripts
+          if git diff --cached --quiet; then
+            echo "No extracted source changes detected."
+          else
+            git commit -m "Import original v5 ZIP into separate client and server folders"
+            git push origin HEAD:caterpro-gemini-reference-match
+          fi
