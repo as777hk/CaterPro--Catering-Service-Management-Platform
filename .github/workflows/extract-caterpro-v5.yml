@@ -1,0 +1,71 @@
+name: Extract and validate CaterPro v5
+on:
+  push:
+    branches:
+      - caterpro-v5-full-setup
+    paths:
+      - "caterpro-final-complete-v5.zip"
+      - ".github/workflows/extract-caterpro-v5.yml"
+permissions:
+  contents: write
+jobs:
+  extract-and-validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: caterpro-v5-full-setup
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Extract the uploaded v5 archive into a separate project folder
+        run: |
+          set -e
+          test -f caterpro-final-complete-v5.zip
+          rm -rf /tmp/caterpro-v5-unpacked
+          mkdir -p /tmp/caterpro-v5-unpacked caterpro-v5
+          unzip -q caterpro-final-complete-v5.zip -d /tmp/caterpro-v5-unpacked
+          test -f /tmp/caterpro-v5-unpacked/caterpro-final-complete/caterpro-client/package.json
+          test -f /tmp/caterpro-v5-unpacked/caterpro-final-complete/caterpro-server/package.json
+          cp -a /tmp/caterpro-v5-unpacked/caterpro-final-complete/. caterpro-v5/
+          cat > caterpro-v5/README.md <<'EOF'
+          # CaterPro v5
+          
+          Extracted from the repository's uploaded `caterpro-final-complete-v5.zip`.
+          
+          - Frontend: `caterpro-client/` (Next.js 14)
+          - Backend: `caterpro-server/` (Express + MongoDB + Better Auth)
+          - Deployment guide: `DEPLOYMENT_GUIDE.md`
+          
+          This folder is kept separate from the repository's earlier `client/` and `server/` implementation.
+          EOF
+      - name: Install and build frontend
+        id: frontend
+        continue-on-error: true
+        working-directory: caterpro-v5/caterpro-client
+        env:
+          NEXT_PUBLIC_API_URL: https://caterpro-api-hk777.vercel.app/api
+          NEXT_TELEMETRY_DISABLED: "1"
+        run: |
+          npm install --no-audit --no-fund
+          npm run build
+      - name: Install and check backend syntax
+        id: backend
+        continue-on-error: true
+        working-directory: caterpro-v5/caterpro-server
+        run: |
+          npm install --no-audit --no-fund
+          find src -name '*.js' -print0 | xargs -0 -n1 node --check
+      - name: Commit extracted v5 source and generated lockfiles
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add caterpro-v5
+          git commit -m "Extract CaterPro v5 into separate application folders" || true
+          git push origin HEAD:caterpro-v5-full-setup
+      - name: Report build status
+        if: always()
+        run: |
+          echo "Frontend build outcome: ${{ steps.frontend.outcome }}"
+          echo "Backend install and syntax outcome: ${{ steps.backend.outcome }}"
